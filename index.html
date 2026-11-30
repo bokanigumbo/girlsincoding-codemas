@@ -147,6 +147,19 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
   font-weight:600;font-size:clamp(10px,2.7vw,14px);letter-spacing:.3em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.55);white-space:nowrap;box-shadow:0 0 18px rgba(255,204,221,.2)}
 .count .sp{width:18px;height:18px;color:var(--pink);flex:none}
 
+/* discord link under the university name */
+.disc{margin-top:8px;pointer-events:auto;font-weight:700;font-size:clamp(9px,1.6vh,12px);letter-spacing:.18em;text-transform:uppercase;color:var(--pink);text-decoration:underline;text-underline-offset:3px;text-shadow:0 0 8px #000}
+.disc:hover{color:#fff}
+.disc[hidden]{display:none}
+/* advent of code credit, top right */
+.credit-top{position:absolute;top:clamp(14px,2.6vh,28px);right:clamp(14px,3vw,44px);margin:0;max-width:min(260px,30vw);text-align:right;font-size:clamp(9px,1.1vw,12px);letter-spacing:.06em;line-height:1.5;color:var(--blush);opacity:.9;text-shadow:0 0 8px #000,0 0 14px #000}
+.credit-top a{color:var(--pink);pointer-events:auto;text-decoration:underline;text-underline-offset:3px}
+.credit-top a:hover{color:#fff}
+@media (max-width:999px){
+  .credit-top{top:8px;left:12px;right:12px;max-width:none;font-size:10px;letter-spacing:.03em}
+  .head{top:calc(clamp(10px,2.2vh,24px) + 34px)}
+}
+
 /* soft pink light behind the tree for a bit of depth */
 .aura{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(48% 52% at 50% 58%,rgba(255,150,195,.12),rgba(255,150,195,0) 72%),radial-gradient(60% 24% at 50% 102%,rgba(255,204,221,.14),rgba(255,204,221,0) 70%)}
 /* delicate fairy light strings. this svg is under the webgl canvas, so the tree is drawn over it */
@@ -184,6 +197,7 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
     <div class="brand">
       <div class="logo" aria-label="Girls in Tech"><span class="g">Girls in</span><span class="t">Tech</span></div>
       <div class="uni"><i></i>University of Liverpool<i></i></div>
+      <a class="disc" id="discord-top" href="#" target="_blank" rel="noopener" hidden>Join our Discord &rarr;</a>
     </div>
     <div class="hero" id="hero">
       <div class="presents">Girls in Tech presents</div>
@@ -195,14 +209,9 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
   </header>
   <div class="count" id="count">
     <p class="hint">Select a stocking to begin</p>
-    <div class="row">
-      <svg class="sp" aria-hidden="true"><use href="#sparkle"/></svg>
-      <div class="pill"><b id="done">00</b> / 12 Challenges completed</div>
-      <svg class="sp" aria-hidden="true"><use href="#sparkle"/></svg>
-    </div>
     <p class="live"><b>Live daily &middot; 8pm UK</b> Prisha and Bokani, your tech event coordinators, go live on Discord to talk through the solutions. <a id="discord" href="#" target="_blank" rel="noopener" hidden>Join on Discord &rarr;</a></p>
-    <p class="credit">All 12 challenges are provided by <a href="https://adventofcode.com/2026" target="_blank" rel="noopener">Advent of Code</a>. Please <a href="https://adventofcode.com/2026/support" target="_blank" rel="noopener">support them</a>.</p>
   </div>
+  <p class="credit-top">All 12 challenges are provided by <a href="https://adventofcode.com/2026" target="_blank" rel="noopener">Advent of Code</a>. Please <a href="https://adventofcode.com/2026/support" target="_blank" rel="noopener">support them</a>.</p>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <p class="sr">A decorative Christmas tree built from thousands of tiny programming characters, with a chrome star on top and chrome snowflakes falling behind it. Twelve stockings hang on garlands behind it, one for each day. Each unlocks on its own day in December and can be clicked to open that day's challenge.</p>
 </div>
@@ -633,8 +642,7 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
 
   var BAUBLES = [];   // the twelve stockings (kept the old name)
   var EVENT_YEAR = 2026;
-  var DONE_KEY = 'codemas.done';
-  var DISCORD_URL = '';   // paste the society discord invite link in here and the button shows up
+  var DISCORD_URL = 'https://discord.gg/HUah85dd3';   // paste the society discord invite link in here and the button shows up
   var AOC = 'https://adventofcode.com/2026/day/';   // each stocking links to that day's puzzle
 
   // ---- which days are unlocked / done ----
@@ -650,14 +658,7 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
     if (pv) return day <= pv;
     return Date.now() >= Date.UTC(EVENT_YEAR, 11, day, 5, 0);   // advent of code opens each puzzle at midnight EST (05:00 UTC)
   }
-  function loadDone() {
-    var d = [];
-    try { d = JSON.parse(localStorage.getItem(DONE_KEY) || '[]'); } catch (e) {}
-    (params.get('done') || '').split(',').forEach(function (x) { var n = parseInt(x, 10); if (n) d.push(n); });
-    return d;
-  }
   function stateOf(day) {
-    if (loadDone().indexOf(day) > -1) return 'done';
     return isUnlocked(day) ? 'open' : 'locked';
   }
 
@@ -769,17 +770,15 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
 
   // look of each state. locked = muted with a small padlock, open = soft pink glow, done = glow + tick
   function applyStates() {
-    var done = 0;
-    var dl = document.getElementById('discord'); if (dl && DISCORD_URL) { dl.href = DISCORD_URL; dl.hidden = false; }
+    ['discord', 'discord-top'].forEach(function (id) { var dl = document.getElementById(id); if (dl && DISCORD_URL) { dl.href = DISCORD_URL; dl.hidden = false; } });
     BAUBLES.forEach(function (m) {
       var st = stateOf(m.day), dd = m.day < 10 ? '0' + m.day : '' + m.day;
-      m.state = st; if (st === 'done') done++;
+      m.state = st;
       var locked = st === 'locked';
       m.b.classList.remove('locked', 'open', 'done'); m.b.classList.add(st);
       m.b.setAttribute('aria-label', locked ? 'Day ' + m.day + ', locked. Opens on ' + m.day + ' December' : 'Day ' + m.day + (st === 'done' ? ', completed' : '') + ', opens the day ' + m.day + ' puzzle on Advent of Code');
       m.b.querySelector('.tip').textContent = locked ? 'Day ' + dd + ' · opens ' + m.day + ' Dec' : 'Day ' + dd + (st === 'done' ? ' · done' : ' · open');
     });
-    var el = document.getElementById('done'); if (el) el.textContent = done < 10 ? '0' + done : '' + done;
   }
   setInterval(function () { if (BAUBLES.length) applyStates(); }, 60000);
 
