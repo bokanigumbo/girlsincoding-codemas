@@ -725,7 +725,8 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
     var cnt = document.getElementById('count').getBoundingClientRect();
     var topPad = wide ? hero.bottom + 4 : head.bottom - 6;
     var R = Math.max(200, cnt.top - 6 - topPad);
-    var bw = wide ? Math.max(76, Math.min(108, W * 0.076, R * 0.19)) : Math.max(36, Math.min(W * 0.1, 46)), bh = bw * IMG_RATIO;
+    var STOCKING_SCALE = 0.82;   // overall stocking size (1 = original). 0.82 makes them about 18% smaller
+    var bw = (wide ? Math.max(76, Math.min(108, W * 0.076, R * 0.19)) : Math.max(36, Math.min(W * 0.1, 46))) * STOCKING_SCALE, bh = bw * IMG_RATIO;
     var PTS = wide ? PTS_WIDE : PTS_NARROW, XS = wide ? XS_WIDE : XS_NARROW;
     var g = document.getElementById('garland'); g.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     var out = '<defs><filter id="blur" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="2.6"/></filter><linearGradient id="gline" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset=".14" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".8" stop-color="#ffffff" stop-opacity=".55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>';
