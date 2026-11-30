@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CODEmas.exe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Great+Vibes&family=Pinyon+Script&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Racing+Sans+One&display=swap" rel="stylesheet">
+<style>
+/* layout idea: full-screen black stage. snow canvas behind, webgl tree in the middle, text floats on top.
+   wide screens put the title top-left so the tree gets the whole height. phones centre it above the tree. */
+:root{
+  --black:#000000;
+  --pink:#FFCCDD;
+  --blush:#FFECE2;
+  --white:#FFFFFF;
+  --silver:#C9CCD6;
+  --chrome:linear-gradient(180deg,#ffffff 0%,#dfe1e8 36%,#7d808e 52%,#f3f4f8 68%,#aeb2c0 100%);
+  --display:'Racing Sans One','Anton',Impact,'Arial Narrow',sans-serif;
+  --script:'Pinyon Script','Edwardian Script ITC','Great Vibes',cursive;
+  --body:'Inter','Aptos',Helvetica,Arial,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--black);overflow:hidden;color:var(--blush);font-family:var(--body);color-scheme:dark}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#snow{z-index:0}
+#gl{z-index:1;pointer-events:none}
+.ui{position:fixed;inset:0;z-index:2;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* brand + title block, centred like the poster */
+.head{position:absolute;top:clamp(18px,3.6vh,38px);left:0;right:0;text-align:center;padding:0 12px}
+.brand{display:flex;flex-direction:column;align-items:center}
+.logo{line-height:.82;text-align:left;display:inline-block}
+.logo .g{display:block;font-family:var(--display);font-style:italic;text-transform:uppercase;font-size:clamp(22px,4.6vh,34px);color:var(--pink);text-shadow:0 0 14px rgba(255,204,221,.55)}
+.logo .t{display:block;font-family:var(--script);font-size:clamp(28px,5.8vh,44px);color:var(--blush);margin:-.2em 0 0 1.1em;text-shadow:0 0 12px rgba(255,204,221,.5)}
+.uni{display:flex;align-items:center;gap:12px;margin-top:8px;font-weight:500;font-size:clamp(8px,1.5vh,10.5px);letter-spacing:.32em;text-transform:uppercase;color:var(--blush)}
+.uni i{display:block;width:clamp(40px,12vw,120px);height:1px;background:linear-gradient(90deg,transparent,rgba(255,204,221,.8))}
+.uni i:last-child{transform:scaleX(-1)}
+.hero{position:relative;margin-top:clamp(10px,2.4vh,22px)}
+.presents{font-family:var(--display);font-style:italic;font-size:clamp(12px,2.6vw,20px);letter-spacing:.2em;text-transform:uppercase;color:var(--pink);text-shadow:0 0 14px rgba(255,204,221,.6)}
+.titlewrap{position:relative;display:inline-block;margin-top:2px}
+h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-height:1;white-space:nowrap;
+  font-size:clamp(38px,min(12vw,7.6vh),88px);letter-spacing:.005em;color:#fff;
+  text-shadow:0 0 2px #fff,0 0 18px rgba(255,204,221,.75),0 0 46px rgba(255,204,221,.35)}
+.sub{margin:-.1em 0 0;font-family:var(--script);font-size:clamp(22px,min(6vw,4.1vh),40px);color:var(--pink);line-height:1.1;text-shadow:0 0 16px rgba(255,204,221,.55)}
+.spark{position:absolute;right:-5%;top:-4%;width:clamp(22px,4vw,44px);height:clamp(22px,4vw,44px);pointer-events:none;color:#fff;filter:drop-shadow(0 0 8px #FFCCDD)}
+@media (min-width:1000px){
+  .brand{position:absolute;top:0;left:clamp(26px,4vw,60px);align-items:flex-start}
+  .uni i:first-child{display:none}
+  .uni{margin-top:6px}
+  .hero{margin-top:clamp(4px,1vh,12px)}
+}
+
+/* poster style halftone corners */
+.half{position:fixed;width:min(38vmin,340px);height:min(38vmin,340px);z-index:0;pointer-events:none;
+  background:radial-gradient(circle,#FFCCDD 36%,transparent 41%) 0 0/9px 9px;opacity:.75}
+.half.tr{top:0;right:0;-webkit-mask-image:linear-gradient(225deg,#000 0%,transparent 68%);mask-image:linear-gradient(225deg,#000 0%,transparent 68%)}
+.half.bl{bottom:0;left:0;-webkit-mask-image:linear-gradient(45deg,#000 0%,transparent 68%);mask-image:linear-gradient(45deg,#000 0%,transparent 68%)}
+
+/* progress counter pill */
+.count{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(6px,1.2vh,10px);padding:0 12px}
+.count .row{display:flex;justify-content:center;align-items:center;gap:clamp(8px,2vw,18px)}
+.count .live{margin:0;max-width:min(92vw,620px);text-align:center;font-size:clamp(10px,2.4vw,12px);letter-spacing:.04em;line-height:1.5;color:var(--blush);text-shadow:0 0 8px #000}
+.count .live b{color:var(--pink);letter-spacing:.2em;text-transform:uppercase;font-size:11px;margin-right:6px}
+.count .live a{display:inline-block;margin-left:6px;pointer-events:auto;color:var(--pink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.count .live a:hover{color:#fff}
+.count .live a[hidden]{display:none}
+.count .credit{margin:0;max-width:92vw;text-align:center;font-size:clamp(10px,2.4vw,12px);letter-spacing:.06em;color:var(--blush);opacity:.85;text-shadow:0 0 8px #000}
+.count .credit a{color:var(--pink);pointer-events:auto;text-decoration:underline;text-underline-offset:3px}
+.count .credit a:hover{color:#fff}
+.count .hint{margin:0;font-weight:600;font-size:clamp(10px,2.6vw,13px);letter-spacing:.28em;text-transform:uppercase;color:var(--pink);text-shadow:0 0 8px #000,0 0 14px #000,0 0 12px rgba(255,204,221,.5);text-align:center}
+.count .pill{border:1.5px solid rgba(255,204,221,.85);border-radius:999px;padding:clamp(6px,1.2vh,9px) clamp(12px,3vw,26px);
+  font-weight:600;font-size:clamp(8px,2.1vw,10.5px);letter-spacing:.2em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.55);white-space:nowrap;box-shadow:0 0 18px rgba(255,204,221,.2)}
+.count .sp{width:14px;height:14px;color:var(--pink);flex:none}
+
+/* soft pink light behind the tree for a bit of depth */
+.aura{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(48% 52% at 50% 58%,rgba(255,150,195,.12),rgba(255,150,195,0) 72%),radial-gradient(60% 24% at 50% 102%,rgba(255,204,221,.14),rgba(255,204,221,0) 70%)}
+/* delicate fairy light strings. this svg is under the webgl canvas, so the tree is drawn over it */
+.garland{position:fixed;inset:0;z-index:1;width:100%;height:100%;pointer-events:none;overflow:visible}
+.garland .halo{animation:twinkle 4.2s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.35}50%{opacity:1}}
+/* the stockings are rendered images (pink velvet, white satin) with the number, lock and glow added on top in html/css */
+#stockings{position:fixed;inset:0;z-index:0;pointer-events:none}
+.stk{position:absolute;left:0;top:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;pointer-events:auto;border-radius:14px;--tilt:0deg}
+.stk:focus-visible{outline:2px solid #FFB9DB;outline-offset:4px}
+.stk .sw{position:absolute;inset:0;transform-origin:var(--hx,28%) 1%;transform:rotate(var(--tilt));animation:gentle-sway var(--dur,6.4s) ease-in-out var(--del,0s) infinite}
+.stk.shake .sw{animation:lockwobble .55s ease-in-out}
+.stk .art{position:absolute;inset:0;filter:drop-shadow(0 7px 9px rgba(0,0,0,.55)) drop-shadow(0 0 1px rgba(255,214,232,.35));transition:filter .4s ease}
+.stk.flip .art{transform:scaleX(-1)}
+.stk .art img{display:block;width:100%;height:100%;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.stk.open .art{filter:drop-shadow(0 7px 9px rgba(0,0,0,.5)) drop-shadow(0 0 12px rgba(255,160,206,.5)) drop-shadow(0 0 28px rgba(255,160,206,.22))}
+.stk.done .art{filter:drop-shadow(0 7px 9px rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(255,170,212,.62)) drop-shadow(0 0 32px rgba(255,170,212,.3))}
+.stk:hover .art,.stk:focus-visible .art{filter:drop-shadow(0 7px 9px rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(255,170,212,.75)) drop-shadow(0 0 34px rgba(255,170,212,.38))}
+/* a soft reflective sweep across the fabric on hover, clipped to the stocking's own shape */
+.stk .shine{position:absolute;inset:0;opacity:0;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.7) 50%,transparent 62%) -120% 0/260% 100% no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.stk.pk .shine{-webkit-mask-image:url(assets/stocking-pink.webp);mask-image:url(assets/stocking-pink.webp)}
+.stk.wh .shine{-webkit-mask-image:url(assets/stocking-white.webp);mask-image:url(assets/stocking-white.webp)}
+.stk:hover .shine,.stk:focus-visible .shine{animation:sheen 1.1s ease-out forwards}
+@keyframes sheen{0%{opacity:0;background-position:-120% 0}15%{opacity:1}100%{opacity:0;background-position:120% 0}}
+/* embroidered / silver metallic number and a tiny silver padlock, on the leg just under the fur */
+.stk .num,.stk .mk{position:absolute;pointer-events:none}
+.stk .num{transform:translate(-50%,-50%);font-family:"Cormorant Garamond","Playfair Display",Georgia,serif;font-weight:700;line-height:1;white-space:nowrap;font-size:calc(var(--bw) * .29);color:#0d0a0f;text-shadow:0 1px 0 rgba(255,255,255,.55),0 0 1px rgba(255,255,255,.4)}
+.stk.wh .num{text-shadow:0 1px 0 rgba(255,255,255,.8)}
+.stk .mk{transform:translate(-50%,-50%);width:calc(var(--bw) * .085);display:none;filter:drop-shadow(0 1px 1px rgba(90,30,60,.55))}
+.stk .mk svg{display:block;width:100%;height:auto}
+.stk.locked .mk.lk,.stk.done .mk.ck{display:block}
+@keyframes gentle-sway{0%,100%{transform:rotate(calc(var(--tilt) - 2.4deg))}50%{transform:rotate(calc(var(--tilt) + 2.4deg))}}
+@keyframes lockwobble{0%,100%{transform:rotate(var(--tilt))}20%{transform:rotate(calc(var(--tilt) + 6deg))}40%{transform:rotate(calc(var(--tilt) - 5deg))}60%{transform:rotate(calc(var(--tilt) + 3deg))}80%{transform:rotate(calc(var(--tilt) - 2deg))}}
+@media (prefers-reduced-motion:reduce){.stk .sw,.stk.shake .sw{animation:none}.stk:hover .shine{animation:none}}
+.ui{position:fixed;inset:0;z-index:2;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* brand + title block, centred like the poster */
+.head{position:absolute;top:clamp(10px,2.2vh,24px);left:0;right:0;text-align:center;padding:0 12px}
+.brand{display:flex;flex-direction:column;align-items:center}
+.logo{line-height:.82;text-align:left;display:inline-block}
+.logo .g{display:block;font-family:var(--display);font-style:italic;text-transform:uppercase;font-size:clamp(22px,4.6vh,34px);color:var(--pink);text-shadow:0 0 14px rgba(255,204,221,.55)}
+.logo .t{display:block;font-family:var(--script);font-size:clamp(28px,5.8vh,44px);color:var(--blush);margin:-.2em 0 0 1.1em;text-shadow:0 0 12px rgba(255,204,221,.5)}
+.uni{display:flex;align-items:center;gap:12px;margin-top:8px;font-weight:500;font-size:clamp(8px,1.5vh,10.5px);letter-spacing:.32em;text-transform:uppercase;color:var(--blush)}
+.uni i{display:block;width:clamp(40px,12vw,120px);height:1px;background:linear-gradient(90deg,transparent,rgba(255,204,221,.8))}
+.uni i:last-child{transform:scaleX(-1)}
+.hero{position:relative;margin-top:clamp(10px,2.4vh,22px)}
+.presents{font-family:var(--display);font-style:italic;font-size:clamp(12px,2.6vw,20px);letter-spacing:.2em;text-transform:uppercase;color:var(--pink);text-shadow:0 0 14px rgba(255,204,221,.6)}
+.titlewrap{position:relative;display:inline-block;margin-top:2px}
+h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-height:1;white-space:nowrap;
+  font-size:clamp(38px,min(12vw,7.6vh),88px);letter-spacing:.005em;color:#fff;
+  text-shadow:0 0 2px #fff,0 0 18px rgba(255,204,221,.75),0 0 46px rgba(255,204,221,.35)}
+.sub{margin:-.1em 0 0;font-family:var(--script);font-size:clamp(22px,min(6vw,4.1vh),40px);color:var(--pink);line-height:1.1;text-shadow:0 0 16px rgba(255,204,221,.55)}
+.spark{position:absolute;right:-5%;top:-4%;width:clamp(22px,4vw,44px);height:clamp(22px,4vw,44px);pointer-events:none;color:#fff;filter:drop-shadow(0 0 8px #FFCCDD)}
+@media (min-width:1000px){
+  .brand{position:absolute;top:0;left:clamp(26px,4vw,60px);align-items:flex-start}
+  .uni i:first-child{display:none}
+  .uni{margin-top:6px}
+  .hero{margin-top:clamp(4px,1vh,12px)}
+}
+
+/* poster style halftone corners */
+.half{position:fixed;width:min(38vmin,340px);height:min(38vmin,340px);z-index:0;pointer-events:none;
+  background:radial-gradient(circle,#FFCCDD 36%,transparent 41%) 0 0/9px 9px;opacity:.75}
+.half.tr{top:0;right:0;-webkit-mask-image:linear-gradient(225deg,#000 0%,transparent 68%);mask-image:linear-gradient(225deg,#000 0%,transparent 68%)}
+.half.bl{bottom:0;left:0;-webkit-mask-image:linear-gradient(45deg,#000 0%,transparent 68%);mask-image:linear-gradient(45deg,#000 0%,transparent 68%)}
+
+/* progress counter pill */
+.count{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(6px,1.2vh,10px);padding:0 12px}
+.count .row{display:flex;justify-content:center;align-items:center;gap:clamp(8px,2vw,18px)}
+.count .live{margin:0;max-width:min(92vw,620px);text-align:center;font-size:clamp(10px,2.4vw,12px);letter-spacing:.04em;line-height:1.5;color:var(--blush);text-shadow:0 0 8px #000}
+.count .live b{color:var(--pink);letter-spacing:.2em;text-transform:uppercase;font-size:11px;margin-right:6px}
+.count .live a{display:inline-block;margin-left:6px;pointer-events:auto;color:var(--pink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.count .live a:hover{color:#fff}
+.count .live a[hidden]{display:none}
+.count .credit{margin:0;max-width:92vw;text-align:center;font-size:clamp(10px,2.4vw,12px);letter-spacing:.06em;color:var(--blush);opacity:.85;text-shadow:0 0 8px #000}
+.count .credit a{color:var(--pink);pointer-events:auto;text-decoration:underline;text-underline-offset:3px}
+.count .credit a:hover{color:#fff}
+.count .hint{margin:0;font-weight:600;font-size:clamp(10px,2.6vw,13px);letter-spacing:.28em;text-transform:uppercase;color:var(--pink);text-shadow:0 0 8px #000,0 0 14px #000,0 0 12px rgba(255,204,221,.5);text-align:center}
+.count .pill{border:1.5px solid rgba(255,204,221,.85);border-radius:999px;padding:clamp(8px,1.6vh,12px) clamp(16px,4vw,34px);
+  font-weight:600;font-size:clamp(10px,2.7vw,14px);letter-spacing:.3em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.55);white-space:nowrap;box-shadow:0 0 18px rgba(255,204,221,.2)}
+.count .sp{width:18px;height:18px;color:var(--pink);flex:none}
+
+/* soft pink light behind the tree for a bit of depth */
+.aura{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(48% 52% at 50% 58%,rgba(255,150,195,.12),rgba(255,150,195,0) 72%),radial-gradient(60% 24% at 50% 102%,rgba(255,204,221,.14),rgba(255,204,221,0) 70%)}
+/* delicate fairy light strings. this svg is under the webgl canvas, so the tree is drawn over it */
+.garland{position:fixed;inset:0;z-index:1;width:100%;height:100%;pointer-events:none;overflow:visible}
+.garland .halo{animation:twinkle 4.2s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.35}50%{opacity:1}}
+/* the stockings themselves are drawn in webgl. these buttons are invisible hit areas on top of them */
+#stockings{position:fixed;inset:0;z-index:0;pointer-events:none}
+.stk .n{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.stk .tip{position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%) translateY(-3px);opacity:0;pointer-events:none;white-space:nowrap;
+  background:#000;color:var(--pink);border:1.5px solid var(--pink);border-radius:999px;padding:3px 11px;font:700 11px var(--body);letter-spacing:.18em;text-transform:uppercase;transition:opacity .15s,transform .15s}
+.stk:hover .tip,.stk:focus-visible .tip{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);opacity:0;pointer-events:none;z-index:2000000;max-width:calc(100vw - 32px);
+  background:rgba(0,0,0,.85);border:1.5px solid var(--pink);border-radius:20px;padding:10px 18px;text-align:center;font-size:13.5px;color:#fff;transition:opacity .2s,transform .2s;box-shadow:0 0 22px rgba(255,204,221,.3)}
+.toast b{color:var(--pink);letter-spacing:.14em;text-transform:uppercase}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){.garland .halo{animation:none;opacity:.8}.stk .tip,.toast{transition:none}}
+
+.nogl{position:fixed;inset:0;z-index:3;display:none;place-items:center;text-align:center;padding:24px;font-family:var(--mono);color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="aura" aria-hidden="true"></div>
+<canvas id="snow" aria-hidden="true"></canvas>
+<svg class="garland" id="garland" aria-hidden="true"></svg>
+<canvas id="gl" aria-hidden="true"></canvas>
+<nav id="stockings" aria-label="The twelve days of CODEmas"></nav>
+
+<div class="half tr" aria-hidden="true"></div>
+<div class="half bl" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="sparkle" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0C12.9 7.6 16.4 11.1 24 12C16.4 12.9 12.9 16.4 12 24C11.1 16.4 7.6 12.9 0 12C7.6 11.1 11.1 7.6 12 0Z"/></symbol>
+  <linearGradient id="swoosh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFCCDD" stop-opacity="0"/><stop offset=".25" stop-color="#FFCCDD" stop-opacity=".9"/><stop offset=".85" stop-color="#ffffff" stop-opacity="1"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+</defs></svg>
+<div class="ui">
+  <header class="head">
+    <div class="brand">
+      <div class="logo" aria-label="Girls in Tech"><span class="g">Girls in</span><span class="t">Tech</span></div>
+      <div class="uni"><i></i>University of Liverpool<i></i></div>
+    </div>
+    <div class="hero" id="hero">
+      <div class="presents">Girls in Tech presents</div>
+      <div class="titlewrap">
+        <svg class="spark" aria-hidden="true"><use href="#sparkle"/></svg>
+        <h1>CODEmas.exe</h1>
+        <p class="sub">12 Days of Christmas Coding</p>
+      </div>
+    </div>
+  </header>
+  <div class="count" id="count">
+    <p class="hint">Select a stocking to begin</p>
+    <div class="row">
+      <svg class="sp" aria-hidden="true"><use href="#sparkle"/></svg>
+      <div class="pill"><b id="done">00</b> / 12 Challenges completed</div>
+      <svg class="sp" aria-hidden="true"><use href="#sparkle"/></svg>
+    </div>
+    <p class="live"><b>Live daily &middot; 6pm UK</b> Prisha and Bokani, your tech event coordinators, go live on Discord to talk through the solutions. <a id="discord" href="#" target="_blank" rel="noopener" hidden>Join on Discord &rarr;</a></p>
+    <p class="credit">All 12 challenges are provided by <a href="https://adventofcode.com/2026" target="_blank" rel="noopener">Advent of Code</a>. Please <a href="https://adventofcode.com/2026/support" target="_blank" rel="noopener">support them</a>.</p>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <p class="sr">A decorative Christmas tree built from thousands of tiny programming characters, with a chrome star on top and chrome snowflakes falling behind it. Twelve stockings hang on garlands behind it, one for each day. Each unlocks on its own day in December and can be clicked to open that day's challenge.</p>
+</div>
+<div class="nogl" id="nogl">your browser could not start the 3D tree.<br>try a recent version of Chrome, Safari or Firefox.</div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var mobile = Math.min(innerWidth, innerHeight) < 600 || (matchMedia('(pointer: coarse)').matches && innerWidth < 1000);
+  var W = innerWidth, H = innerHeight;
+
+  // ============================================================
+  //  chrome snowfall (plain 2d canvas, sprites drawn once)
+  // ============================================================
+  var snowCv = document.getElementById('snow'), sctx = snowCv.getContext('2d');
+  var sdpr = Math.min(window.devicePixelRatio || 1, 2);
+  var sprites = [], flakes = [], dust = [];
+
+  // one chrome gradient used for every flake. mostly silver, with a pink stripe through the metal
+  function chromeGrad(g, S, pinkish) {
+    var gr = g.createLinearGradient(-S / 2, -S / 2, S / 2, S / 2);
+    gr.addColorStop(0, '#ffffff');
+    gr.addColorStop(0.22, pinkish ? '#FFCCDD' : '#dadde6');
+    gr.addColorStop(0.45, pinkish ? '#8f6f7d' : '#6b6e7e');
+    gr.addColorStop(0.58, pinkish ? '#FFECE2' : '#f5f6fa');
+    gr.addColorStop(0.8, pinkish ? '#d9a9bd' : '#9a9eae');
+    gr.addColorStop(1, '#ffffff');
+    return gr;
+  }
+  function strokeLayers(g, S, w, pinkish, drawPath) {
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.save();
+    g.shadowColor = pinkish ? 'rgba(255,204,221,.75)' : 'rgba(255,255,255,.35)'; g.shadowBlur = 9;
+    g.strokeStyle = 'rgba(20,12,18,.92)'; g.lineWidth = w + 3.5; drawPath();      // dark edge + soft glow
+    g.restore();
+    g.strokeStyle = chromeGrad(g, S, pinkish); g.lineWidth = w; drawPath();       // metal body
+    g.strokeStyle = 'rgba(40,24,34,.55)'; g.lineWidth = Math.max(1, w * 0.2); drawPath();   // groove down the middle of each arm
+    g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = Math.max(1.2, w * 0.2);
+    g.save(); g.translate(-w * 0.24, -w * 0.24); drawPath(); g.restore();         // bright bevel edge
+  }
+  function makeFlake(kind, pinkish) {
+    var S = 192, R = S * 0.44, c = document.createElement('canvas');
+    c.width = c.height = S;
+    var g = c.getContext('2d');
+    g.translate(S / 2, S / 2);
+    function sixfold(fn) { for (var i = 0; i < 6; i++) { g.save(); g.rotate(i * Math.PI / 3); fn(); g.restore(); } }
+    if (kind === 0) {            // dendrite, arms with side branches
+      strokeLayers(g, S, 7, pinkish, function () {
+        g.beginPath();
+        sixfold(function () {
+          g.moveTo(0, 0); g.lineTo(R, 0);
+          [[0.42, 0.3], [0.68, 0.22]].forEach(function (b) {
+            var x = R * b[0], l = R * b[1];
+            g.moveTo(x, 0); g.lineTo(x + l * 0.7, -l * 0.9);
+            g.moveTo(x, 0); g.lineTo(x + l * 0.7, l * 0.9);
+          });
+        });
+        g.stroke();
+      });
+    } else if (kind === 1) {     // hex plate
+      strokeLayers(g, S, 8, pinkish, function () {
+        g.beginPath();
+        for (var k = 0; k < 2; k++) {
+          var r = k ? R * 0.52 : R * 0.9;
+          for (var i = 0; i < 6; i++) { var a = i * Math.PI / 3; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+          g.closePath();
+        }
+        sixfold(function () { g.moveTo(R * 0.52, 0); g.lineTo(R * 0.9, 0); });
+        g.stroke();
+      });
+    } else if (kind === 2) {     // y2k four point sparkle, solid chrome
+      var p = new Path2D();
+      var r2 = R * 1.02, i2 = R * 0.1;
+      p.moveTo(0, -r2); p.quadraticCurveTo(i2, -i2, r2, 0); p.quadraticCurveTo(i2, i2, 0, r2);
+      p.quadraticCurveTo(-i2, i2, -r2, 0); p.quadraticCurveTo(-i2, -i2, 0, -r2); p.closePath();
+      g.fillStyle = chromeGrad(g, S, pinkish); g.fill(p);
+      g.lineWidth = 3; g.strokeStyle = 'rgba(14,14,22,.9)'; g.stroke(p);
+      g.lineWidth = 1.6; g.strokeStyle = 'rgba(255,255,255,.95)';
+      g.beginPath(); g.moveTo(-i2 * 0.4, -r2 * 0.7); g.lineTo(-i2 * 0.4, -i2 * 1.4); g.stroke();
+    } else if (kind === 3) {     // chunky arms with diamond tips
+      strokeLayers(g, S, 12, pinkish, function () {
+        g.beginPath();
+        sixfold(function () {
+          g.moveTo(0, 0); g.lineTo(R * 0.78, 0);
+          g.moveTo(R * 0.78, 0); g.lineTo(R * 0.9, -R * 0.1); g.lineTo(R, 0); g.lineTo(R * 0.9, R * 0.1); g.closePath();
+        });
+        g.stroke();
+      });
+    } else {                     // arms with round beads
+      strokeLayers(g, S, 6, pinkish, function () {
+        g.beginPath();
+        sixfold(function () {
+          g.moveTo(0, 0); g.lineTo(R * 0.86, 0);
+          g.moveTo(R * 0.5, 0); g.lineTo(R * 0.72, -R * 0.26);
+          g.moveTo(R * 0.5, 0); g.lineTo(R * 0.72, R * 0.26);
+          g.moveTo(R * 0.96, 0); g.arc(R * 0.9, 0, R * 0.06, 0, 6.3);
+        });
+        g.stroke();
+      });
+    }
+    // all white copy, used to flash the flake when it catches the light
+    var gl = document.createElement('canvas'); gl.width = gl.height = S;
+    var gg = gl.getContext('2d'); gg.drawImage(c, 0, 0);
+    gg.globalCompositeOperation = 'source-in'; gg.fillStyle = '#fff'; gg.fillRect(0, 0, S, S);
+    return { img: c, glint: gl };
+  }
+  function buildSprites() {
+    // only the delicate dendrite flakes and a few sparkles. the hex plates and chunky ones felt too geometric
+    [0, 0, 0, 2, 3].forEach(function (k) { sprites.push(makeFlake(k, false)); sprites.push(makeFlake(k, true)); });
+  }
+
+  // soft out of focus copy for the big foreground flakes (skipped where the browser has no canvas filter)
+  function blurred(sp) {
+    if (sp.soft !== undefined) return sp.soft;
+    var c = document.createElement('canvas'); c.width = c.height = 192;
+    var g = c.getContext('2d');
+    if (!('filter' in g)) { sp.soft = null; return null; }
+    g.filter = 'blur(3px)'; g.drawImage(sp.img, 0, 0);
+    sp.soft = { img: c, glint: sp.glint };
+    return sp.soft;
+  }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function pickX() {
+    // most flakes stay out of the middle so the tree stays clear
+    if (Math.random() < 0.8) return (Math.random() < 0.5 ? rnd(0, 0.3) : rnd(0.7, 1)) * W;
+    return rnd(0, 1) * W;
+  }
+  function makeFlakes() {
+    flakes = [];
+    var scale = mobile ? 0.5 : 1;
+    var layers = [
+      { n: 34, size: [12, 24], vy: [16, 30], alpha: 0.34, rot: 0.25 },     // far, small
+      { n: 13, size: [26, 46], vy: [32, 54], alpha: 0.5, rot: 0.4 },     // middle
+      { n: 3, size: [70, 105], vy: [48, 74], alpha: 0.26, rot: 0.18, edge: true } // big ones near the edges
+    ];
+    layers.forEach(function (L, li) {
+      var n = Math.round(L.n * scale);
+      for (var i = 0; i < n; i++) {
+        var size = rnd(L.size[0], L.size[1]) * (mobile ? 0.8 : 1);
+        var x = L.edge ? (Math.random() < 0.5 ? rnd(-0.03, 0.12) : rnd(0.88, 1.03)) * W : pickX();
+        flakes.push({
+          x: x, y: rnd(-H, H), size: size, vy: rnd(L.vy[0], L.vy[1]),
+          amp: rnd(10, 38), freq: rnd(0.2, 0.55), ph: rnd(0, 6.28),
+          rot: rnd(0, 6.28), vr: rnd(-L.rot, L.rot), alpha: L.alpha * rnd(0.75, 1),
+          sp: sprites[Math.floor(Math.random() * sprites.length)], edge: !!L.edge, layer: li
+        });
+        if (L.edge && Math.random() < 0.5) { var bl = blurred(flakes[flakes.length - 1].sp); if (bl) flakes[flakes.length - 1].sp = bl; }
+      }
+    });
+  }
+  function makeDust() {
+    dust = [];
+    var n = mobile ? 40 : 90;
+    for (var i = 0; i < n; i++) dust.push({ x: Math.random(), y: Math.random(), r: rnd(0.5, 1.5), ph: rnd(0, 6.28), sp: rnd(0.4, 1.4), pink: Math.random() < 0.4 });
+  }
+  function drawSnow(t, dt) {
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.clearRect(0, 0, snowCv.width, snowCv.height);
+    // tiny twinkling stars in the background
+    for (var d = 0; d < dust.length; d++) {
+      var p = dust[d];
+      sctx.globalAlpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * p.sp + p.ph));
+      sctx.fillStyle = p.pink ? '#FFCCDD' : '#ffffff';
+      sctx.beginPath(); sctx.arc(p.x * snowCv.width, p.y * snowCv.height, p.r * sdpr, 0, 6.2832); sctx.fill();
+    }
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i];
+      if (dt) {
+        f.y += f.vy * dt; f.rot += f.vr * dt;
+        if (f.y - f.size > H) {   // wrap round to the top
+          f.y = -f.size; f.x = f.edge ? (Math.random() < 0.5 ? rnd(-0.03, 0.12) : rnd(0.88, 1.03)) * W : pickX();
+        }
+      }
+      var x = f.x + Math.sin(t * f.freq + f.ph) * f.amp;
+      var c = Math.cos(f.rot) * sdpr, s = Math.sin(f.rot) * sdpr, k = f.size / 192;
+      sctx.setTransform(c * k, s * k, -s * k, c * k, x * sdpr, f.y * sdpr);
+      sctx.globalAlpha = f.alpha;
+      sctx.drawImage(f.sp.img, -96, -96);
+      // light catch: a quick white flash twice per turn
+      var glint = Math.pow(Math.max(0, Math.sin(f.rot * 2 + f.ph)), 14);
+      if (glint > 0.03) {
+        sctx.globalCompositeOperation = 'lighter';
+        sctx.globalAlpha = f.alpha * glint * 0.85;
+        sctx.drawImage(f.sp.glint, -96, -96);
+        sctx.globalCompositeOperation = 'source-over';
+      }
+    }
+    sctx.globalAlpha = 1;
+  }
+  function sizeSnow() {
+    sdpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
+    snowCv.width = Math.round(W * sdpr); snowCv.height = Math.round(H * sdpr);
+  }
+
+  // ============================================================
+  //  the tree: every point is a little programming character
+  // ============================================================
+  var glCv = document.getElementById('gl');
+  var renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: glCv, antialias: false, alpha: true, powerPreference: 'high-performance' });
+  } catch (e) { renderer = null; }
+  if (!renderer || !window.THREE) { document.getElementById('nogl').style.display = 'grid'; }
+
+  var TREE_H = 8.4, TREE_R = 4.6, TIERS = 8, FLOOR = -0.3;
+  var TOKENS = ['0', '1', '0', '1', '{', '}', '[', ']', '<', '>', '/', '*', '+', '=', ';', ':', '(', ')', '#', '&', '|', '$',
+    '</>', '=>', '{}', '()', '[]', '&&', 'i++', 'def', '0x', '!='];
+  var SINGLES = 22; // the first 22 tokens are single characters
+
+  // shape of the tree. each tier flares out at the bottom and tucks in towards the top
+  // a true cone that closes to a point at TREE_H, with a soft tier flare (each tier lip is a little wider than the tuck above it) riding on top of it
+  function coneR(y) { var t = Math.max(0, Math.min(1, y / TREE_H)); return TREE_R * (1 - t); }
+  function tierR(y) { var u = Math.max(0, Math.min(1, y / TREE_H)) * TIERS, f = u - Math.floor(u); return coneR(y) * (1.04 - 0.3 * f); }
+  function radiusAtY(y) {
+    return tierR(y);
+  }
+
+  function buildAtlas() {
+    var cell = 64, cols = 8, rows = 4;
+    var cv = document.createElement('canvas'); cv.width = cell * cols; cv.height = cell * rows;
+    var g = cv.getContext('2d');
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    TOKENS.forEach(function (tk, i) {
+      var cx = (i % cols) * cell + cell / 2, cy = Math.floor(i / cols) * cell + cell / 2;
+      var size = tk.length === 1 ? 46 : (tk.length === 2 ? 36 : 28);
+      g.font = '700 ' + size + 'px "JetBrains Mono", Menlo, Consolas, monospace';
+      var w = g.measureText(tk).width;
+      if (w > cell - 12) { size = size * (cell - 12) / w; g.font = '700 ' + size + 'px "JetBrains Mono", Menlo, Consolas, monospace'; }
+      g.fillText(tk, cx, cy + 2);
+    });
+    var tex = new THREE.CanvasTexture(cv);
+    tex.anisotropy = 4;
+    return { tex: tex, cols: cols, rows: rows };
+  }
+
+  // the tree is built row by row, like lines of text wrapped round a cone
+  function buildPoints() {
+    var pos = [], ch = [], col = [], ph = [], sz = [], sp = [];
+    var gpos = [], gcol = [], gph = [], gsz = [];       // soft pink glow blobs
+    var cw = mobile ? 0.25 : 0.168, dy = mobile ? 0.2 : 0.132, size = mobile ? 0.26 : 0.19;
+    function add(x, y, z, c, v, sizeMul) {
+      pos.push(x, y, z);
+      ch.push(Math.random() < 0.8 ? Math.floor(Math.random() * SINGLES) : SINGLES + Math.floor(Math.random() * (TOKENS.length - SINGLES)));
+      var k = v * (0.82 + Math.random() * 0.18);
+      col.push(c[0] * k, c[1] * k, c[2] * k);
+      ph.push(Math.random() * 6.283); sz.push(size * sizeMul * (0.92 + Math.random() * 0.16)); sp.push(0.7 + Math.random() * 1.6);
+    }
+    function glow(x, y, z, s, a) { gpos.push(x, y, z); gcol.push(1, 0.72, 0.85); gph.push(Math.random() * 6.283); gsz.push(s * a); }
+    var PINK = [1, 0.62, 0.78], WHITE = [1, 0.97, 0.97], SILVER = [0.62, 0.65, 0.74];
+
+    var row = 0;
+    for (var y = 0.06; y < TREE_H; y += dy, row++) {
+      var u = (y / TREE_H) * TIERS, k = Math.floor(u), f = u - k;
+      var r = tierR(y);
+      var edge = f < 0.14;                               // the flared lower lip of each tier
+      // every row gets one main colour so the tree reads as separate lines of code in pink, silver and white bands
+      var band = row % 6, rowCol, rowV;
+      if (edge) { rowCol = PINK; rowV = 1.0; }
+      else if (band === 0 || band === 3) { rowCol = PINK; rowV = 0.86; }
+      else if (band === 1 || band === 4) { rowCol = SILVER; rowV = 0.7; }
+      else { rowCol = WHITE; rowV = 0.92; }
+      // five shells: the main surface plus four dimmer, smaller layers tucked behind it for depth
+      var tt = y / TREE_H;
+      var layers = [1, 0.88, 0.74, 0.58, 0.4];
+      var keeps  = [1, 0.55 + 0.25 * tt, 0.5 + 0.25 * tt, 0.42 + 0.25 * tt, 0.3 + 0.2 * tt];   // denser towards the top, where the rows are short
+      var dims   = [1, 0.6, 0.42, 0.3, 0.2];
+      var sizes  = [1, 0.92, 0.85, 0.78, 0.7];
+      var cwRow = cw * (1 + 0.25 * tt * tt);             // slightly looser spacing near the tip so the short rings are not crowded
+      for (var li = 0; li < layers.length; li++) {
+        var rr = r * layers[li];
+        var n = Math.max(1, Math.round(6.2832 * rr / cwRow));      // no minimum: rings shrink to a single character at the tip
+        var offs = (row % 2) * 0.5 + li * 0.27;
+        for (var i = 0; i < n; i++) {
+          if (li > 0 && Math.random() > keeps[li] * (1 - 0.6 * tt * tt)) continue;
+          var th = (i + offs + (Math.random() - 0.5) * 0.2) / n * 6.2832;
+          var yy = y + (Math.random() - 0.5) * dy * 0.25;
+          var c = Math.random() < 0.9 ? rowCol : (Math.random() < 0.5 ? WHITE : PINK);
+          add(Math.sin(th) * rr, yy, Math.cos(th) * rr, c, rowV * dims[li], sizes[li]);
+          if (edge && li === 0 && i % 5 === 0) glow(Math.sin(th) * rr, yy, Math.cos(th) * rr, 0.55, 0.9);
+        }
+      }
+    }
+    // glowing ring of light on the floor under the tree
+    for (var q = 0; q < (mobile ? 50 : 100); q++) {
+      var a3 = q / (mobile ? 50 : 100) * 6.2832, rf = TREE_R * (1.05 + 0.06 * Math.sin(q));
+      glow(Math.sin(a3) * rf, FLOOR + 0.04, Math.cos(a3) * rf * 0.95, 0.6, 0.5);
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('aChar', new THREE.Float32BufferAttribute(ch, 1));
+    geo.setAttribute('aColor', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('aPhase', new THREE.Float32BufferAttribute(ph, 1));
+    geo.setAttribute('aSize', new THREE.Float32BufferAttribute(sz, 1));
+    geo.setAttribute('aSpeed', new THREE.Float32BufferAttribute(sp, 1));
+    var ggeo = new THREE.BufferGeometry();
+    ggeo.setAttribute('position', new THREE.Float32BufferAttribute(gpos, 3));
+    ggeo.setAttribute('aColor', new THREE.Float32BufferAttribute(gcol, 3));
+    ggeo.setAttribute('aPhase', new THREE.Float32BufferAttribute(gph, 1));
+    ggeo.setAttribute('aSize', new THREE.Float32BufferAttribute(gsz, 1));
+    return { geo: geo, ggeo: ggeo };
+  }
+
+  var VERT = [
+    'attribute float aChar; attribute vec3 aColor; attribute float aPhase; attribute float aSize; attribute float aSpeed;',
+    'uniform float uTime; uniform float uScale; uniform float uCenter; uniform float uGlow; uniform float uRefl; uniform float uFloor; uniform vec3 uBau[12];',
+    'varying vec3 vColor; varying float vChar; varying float vBright;',
+    'void main(){',
+    '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+    '  gl_Position = projectionMatrix * mv;',
+    '  float depth = -mv.z;',
+    '  float ang = atan(position.x, position.z);',
+    // two slow light bands that spiral up the tree
+    '  float s1 = pow(max(0.0, sin(position.y * 1.1 + ang * 2.0 - uTime * 1.3)), 18.0);',
+    '  float s2 = pow(max(0.0, sin(position.y * 0.7 - ang * 3.0 + uTime * 0.9 + 2.0)), 30.0);',
+    '  float shimmer = 0.8 + 0.2 * sin(uTime * aSpeed + aPhase);',
+    '  float tw = smoothstep(0.985, 1.0, sin(uTime * aSpeed * 0.7 + aPhase * 3.1));',  // rare sparkle
+    '  float rel = clamp((depth - uCenter) / 6.6 * 0.5 + 0.5, 0.0, 1.0);',            // 0 = near side, 1 = far side
+    '  float front = 1.0 - 0.93 * smoothstep(0.32, 0.7, rel);',                          // the back of the tree stays dim so the front rows read clearly
+    '  vBright = shimmer * front * (1.0 + 0.45 * s1 + 0.35 * s2 + 1.0 * tw) * uGlow;',
+    // each bauble throws a soft shadow down and to the right onto the characters near it
+    '  float sh = 0.0;',
+    '  for (int i = 0; i < 12; i++) { vec3 c = uBau[i] + vec3(0.13, -0.22, 0.0); float d = length((position - c) * vec3(1.0, 1.0, 0.7)); sh = max(sh, smoothstep(0.95, 0.2, d)); }',
+    '  vBright *= 1.0 - 0.62 * sh;',
+    '  if (uRefl > 0.5) { float h = max(0.0, position.y - uFloor); vBright *= 0.34 * exp(-h * 0.42); }',   // reflection fades with height
+    '  vColor = aColor; vChar = aChar;',
+    '  gl_PointSize = max(2.0, aSize * uScale / depth * (1.0 + 0.3 * s1 + 0.6 * tw) * (1.0 - 0.15 * rel));',
+    '}'
+  ].join('\n');
+  var FRAG = [
+    'precision mediump float;',
+    'uniform sampler2D uAtlas; uniform vec2 uGrid;',
+    'varying vec3 vColor; varying float vChar; varying float vBright;',
+    'void main(){',
+    '  float idx = floor(vChar + 0.5);',
+    '  float col = mod(idx, uGrid.x); float row = floor(idx / uGrid.x);',
+    '  vec2 uv = vec2((col + gl_PointCoord.x) / uGrid.x, 1.0 - (row + gl_PointCoord.y) / uGrid.y);',
+    '  float a = texture2D(uAtlas, uv).a;',
+    '  if (a < 0.02) discard;',
+    '  vec3 c = min(vColor * vBright, vec3(1.0));',
+    '  gl_FragColor = vec4(c * a, a);',   // premultiplied, so it adds up nicely on the transparent canvas
+    '}'
+  ].join('\n');
+  var GVERT = [
+    'attribute vec3 aColor; attribute float aPhase; attribute float aSize;',
+    'uniform float uTime; uniform float uScale; uniform float uCenter;',
+    'varying vec3 vColor; varying float vB;',
+    'void main(){',
+    '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+    '  gl_Position = projectionMatrix * mv;',
+    '  float depth = -mv.z;',
+    '  float rel = clamp((depth - uCenter) / 6.6 * 0.5 + 0.5, 0.0, 1.0);',
+    '  vB = (0.7 + 0.3 * sin(uTime * 1.1 + aPhase)) * (1.0 - 0.7 * smoothstep(0.5, 0.9, rel));',
+    '  vColor = aColor;',
+    '  gl_PointSize = max(2.0, aSize * uScale / depth);',
+    '}'
+  ].join('\n');
+  var GFRAG = [
+    'precision mediump float;',
+    'varying vec3 vColor; varying float vB;',
+    'void main(){',
+    '  float d = length(gl_PointCoord - 0.5) * 2.0;',
+    '  float a = pow(max(0.0, 1.0 - d), 2.0) * 0.07 * vB;',
+    '  gl_FragColor = vec4(vColor * a, a);',
+    '}'
+  ].join('\n');
+
+  // faceted chrome star, built from triangles so each point catches the light differently
+  function starGeometry(ro, ri, depth) {
+    var ring = [], i;
+    for (i = 0; i < 10; i++) { var r = i % 2 ? ri : ro, a = Math.PI / 2 + i * Math.PI / 5; ring.push([Math.cos(a) * r, Math.sin(a) * r, 0]); }
+    var v = [];
+    for (i = 0; i < 10; i++) {
+      var p = ring[i], q = ring[(i + 1) % 10];
+      v.push(p[0], p[1], p[2], q[0], q[1], q[2], 0, 0, depth);      // front face
+      v.push(q[0], q[1], q[2], p[0], p[1], p[2], 0, 0, -depth);     // back face
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    g.computeVertexNormals();
+    return g;
+  }
+  // small studio of coloured panels so the chrome has something to reflect
+  function buildEnv() {
+    var sc = new THREE.Scene(); sc.background = new THREE.Color(0x07070a);
+    function panel(color, w, h, x, y, z) {
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide }));
+      m.position.set(x, y, z); m.lookAt(0, 0, 0); sc.add(m);
+    }
+    panel(0xffffff, 14, 6, 0, 10, 2);
+    panel(0xffb3cc, 6, 14, -9, 1, 3);
+    panel(0xffd9e6, 4, 14, 9, 0, 1);
+    panel(0xffffff, 5, 5, 3, -2, 9);
+    panel(0xffecef, 12, 2, 0, -8, -4);
+    panel(0xffa6c8, 3, 12, -5, 2, -8);
+    panel(0xffffff, 3, 10, 6, 3, -7);
+    panel(0xe8d8ff, 10, 3, 0, 7, -6);
+    var pm = new THREE.PMREMGenerator(renderer);
+    var tex = pm.fromScene(sc, 0.03).texture;
+    pm.dispose();
+    return tex;
+  }
+  function glowTexture() {
+    var c = document.createElement('canvas'); c.width = c.height = 128;
+    var g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.18, 'rgba(255,204,221,.55)'); gr.addColorStop(0.5, 'rgba(255,204,221,.14)'); gr.addColorStop(1, 'rgba(255,204,221,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }
+  // the long lens flare cross on the star
+  function flareTexture() {
+    var c = document.createElement('canvas'); c.width = c.height = 256;
+    var g = c.getContext('2d');
+    function beam(w, h) {
+      var gr = g.createRadialGradient(128, 128, 0, 128, 128, Math.max(w, h) / 2);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,204,221,.6)'); gr.addColorStop(1, 'rgba(255,204,221,0)');
+      g.save(); g.translate(128, 128); g.scale(w / Math.max(w, h), h / Math.max(w, h)); g.translate(-128, -128);
+      g.fillStyle = gr; g.fillRect(0, 0, 256, 256); g.restore();
+    }
+    beam(256, 10); beam(10, 256);
+    return new THREE.CanvasTexture(c);
+  }
+
+  var scene, camera, group, mat, matRefl, gmat, star, halo, flare, pr = 1, fov = 34;
+  var CENTER_Y = 4.7;                  // middle of the tree and its reflection, used to centre it on screen
+
+  var BAUBLES = [];   // the twelve stockings (kept the old name)
+  var EVENT_YEAR = 2026;
+  var DONE_KEY = 'codemas.done';
+  var DISCORD_URL = '';   // paste the society discord invite link in here and the button shows up
+  var AOC = 'https://adventofcode.com/2026/day/';   // each stocking links to that day's puzzle
+
+  // ---- which days are unlocked / done ----
+  // day N opens on N december (london time). add ?preview=5 to the url to pretend it is 5 december, and ?done=1,2 to fake completed days
+  var params = new URLSearchParams(location.search);
+  function londonToday() {
+    var parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date());
+    var o = {}; parts.forEach(function (p) { o[p.type] = +p.value; });
+    return o;
+  }
+  function isUnlocked(day) {
+    var pv = parseInt(params.get('preview'), 10);
+    if (pv) return day <= pv;
+    return Date.now() >= Date.UTC(EVENT_YEAR, 11, day, 5, 0);   // advent of code opens each puzzle at midnight EST (05:00 UTC)
+  }
+  function loadDone() {
+    var d = [];
+    try { d = JSON.parse(localStorage.getItem(DONE_KEY) || '[]'); } catch (e) {}
+    (params.get('done') || '').split(',').forEach(function (x) { var n = parseInt(x, 10); if (n) d.push(n); });
+    return d;
+  }
+  function stateOf(day) {
+    if (loadDone().indexOf(day) > -1) return 'done';
+    return isUnlocked(day) ? 'open' : 'locked';
+  }
+
+  // ---- the stockings ----
+  // days 1-4 hang on the bottom string, 5-8 in the middle, 9-12 on the top one. x positions are percentages of the screen width
+  // two garlands each side of the tree, three stockings on each (days 1-6 on the lower pair, 7-12 on the upper pair)
+  var GARLANDS = [ { days: [1, 2, 3] }, { days: [4, 5, 6] }, { days: [7, 8, 9] }, { days: [10, 11, 12] } ];
+  // each string curves through these points (x as a fraction of the width, y as a fraction of the space under the title) and runs in behind the tree
+  var PTS_WIDE = [
+    [[-0.03, 0.5], [0.09, 0.6], [0.2, 0.665], [0.33, 0.655], [0.43, 0.6], [0.52, 0.57]],
+    [[1.03, 0.55], [0.91, 0.635], [0.8, 0.695], [0.67, 0.65], [0.57, 0.6], [0.48, 0.58]],
+    [[-0.03, 0.06], [0.1, 0.14], [0.22, 0.2], [0.34, 0.2], [0.43, 0.16], [0.52, 0.12]],
+    [[1.03, 0.1], [0.9, 0.17], [0.78, 0.235], [0.66, 0.215], [0.57, 0.17], [0.48, 0.14]]
+  ];
+  var XS_WIDE = [ [6, 16, 28], [71, 83, 91.5], [13, 23, 36], [62, 74.5, 85] ];
+  var DIRS = [ [-1, 1, -1], [1, -1, 1], [-1, 1, -1], [1, -1, 1] ];            // which way each toe points, chosen so neighbouring toes never run into each other
+  var PTS_NARROW = [
+    [[-0.03, 0.52], [0.1, 0.6], [0.22, 0.66], [0.34, 0.63], [0.44, 0.58], [0.52, 0.56]],
+    [[1.03, 0.56], [0.9, 0.63], [0.78, 0.68], [0.66, 0.63], [0.56, 0.58], [0.48, 0.57]],
+    [[-0.03, 0.1], [0.1, 0.17], [0.22, 0.22], [0.34, 0.2], [0.44, 0.16], [0.52, 0.13]],
+    [[1.03, 0.13], [0.9, 0.2], [0.78, 0.24], [0.66, 0.21], [0.56, 0.17], [0.48, 0.15]]
+  ];
+  var XS_NARROW = [ [9, 17, 31], [67, 82, 90], [9, 17, 32], [66, 81, 89] ];
+  var DROPV = [ 0.2, 0.9, 0.45, 0.8, 0.1, 0.6, 0.95, 0.3, 0.7, 0.15, 0.55, 0.85 ];        // how far each one hangs below its string, so the heights are never even
+  var TILT = [ -5, 4, -3, 6, 2, -6, 5, -4, -3, 5, -6, 3 ];                                 // slight rotation in degrees, by day
+  var IMG_RATIO = 836 / 560, HANG_FX = 0.19;                                              // shape of the stocking images and where their hanging loop sits
+  var NUM_AT = { x: 0.37, y: 0.56 }, MK_AT = { x: 0.24, y: 0.43 };                       // number on the leg, lock/tick just under the fur
+  var envTex = null;
+  var SILVER_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="sv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#bfc3d1"/><stop offset=".56" stop-color="#868aa0"/><stop offset="1" stop-color="#f1f2f8"/></linearGradient></defs></svg>';
+  var LOCK_SVG = '<svg viewBox="0 0 10 11" aria-hidden="true"><path d="M2.7 5V3.5a2.3 2.3 0 0 1 4.6 0V5" fill="none" stroke="url(#sv)" stroke-width="1.25"/><rect x="1.5" y="4.8" width="7" height="5.6" rx="1.3" fill="url(#sv)" stroke="#6f7388" stroke-width=".35"/><circle cx="5" cy="7.3" r=".75" fill="#6f7388"/></svg>';
+  var TICK_SVG = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.8 5.4 4.2 7.8 8.4 2.4" fill="none" stroke="url(#sv)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function buildStockings() {
+    var nav = document.getElementById('stockings');
+    nav.insertAdjacentHTML('afterbegin', SILVER_DEFS);
+    var n = 0;
+    GARLANDS.forEach(function (gr, gi) {
+      gr.days.forEach(function (day, c) {
+        var pink = day % 2 === 1, dir = DIRS[gi][c], nx = dir < 0 ? 1 - NUM_AT.x : NUM_AT.x, mx = dir < 0 ? 1 - MK_AT.x : MK_AT.x;
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'stk stocking ' + (pink ? 'pk' : 'wh') + (dir < 0 ? ' flip' : '');
+        b.style.setProperty('--tilt', TILT[day - 1] + 'deg'); b.style.setProperty('--hx', (dir < 0 ? 1 - HANG_FX : HANG_FX) * 100 + '%');
+        b.style.setProperty('--dur', (5.4 + ((n * 53) % 29) / 10).toFixed(1) + 's'); b.style.setProperty('--del', '-' + (((n * 37) % 60) / 10).toFixed(1) + 's');
+        b.innerHTML = '<span class="sw"><span class="art"><img src="assets/stocking-' + (pink ? 'pink' : 'white') + '.webp" alt="" draggable="false"><i class="shine"></i></span>' +
+          '<span class="num" style="left:' + (nx * 100).toFixed(1) + '%;top:' + (NUM_AT.y * 100).toFixed(1) + '%">' + day + '</span>' +
+          '<span class="mk lk" style="left:' + (mx * 100).toFixed(1) + '%;top:' + (MK_AT.y * 100).toFixed(1) + '%">' + LOCK_SVG + '</span>' +
+          '<span class="mk ck" style="left:' + (mx * 100).toFixed(1) + '%;top:' + (MK_AT.y * 100).toFixed(1) + '%">' + TICK_SVG + '</span></span>' +
+          '<span class="n">' + day + '</span><span class="tip" aria-hidden="true"></span>';
+        var m = { day: day, b: b, g: gi, col: c, state: '', dir: dir };
+        b.addEventListener('click', function () { clickBauble(m); });
+        nav.appendChild(b); BAUBLES.push(m); n++;
+      });
+    });
+    BAUBLES.sort(function (a, b) { return a.day - b.day; });
+    applyStates();
+  }
+
+  // places the strings of lights, the stockings and their hit areas under the title and around the tree. runs on load and on resize
+  function layoutStockings() {
+    var nav = document.getElementById('stockings'); if (!nav || !BAUBLES.length) return;
+    var wide = W >= 1000;
+    var head = document.querySelector('.head').getBoundingClientRect();
+    var hero = document.getElementById('hero').getBoundingClientRect();
+    var cnt = document.getElementById('count').getBoundingClientRect();
+    var topPad = wide ? hero.bottom + 4 : head.bottom - 6;
+    var R = Math.max(200, cnt.top - 6 - topPad);
+    var bw = wide ? Math.max(76, Math.min(108, W * 0.076, R * 0.19)) : Math.max(36, Math.min(W * 0.1, 46)), bh = bw * IMG_RATIO;
+    var PTS = wide ? PTS_WIDE : PTS_NARROW, XS = wide ? XS_WIDE : XS_NARROW;
+    var g = document.getElementById('garland'); g.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    var out = '<defs><filter id="blur" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="2.6"/></filter><linearGradient id="gline" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d6d9e4" stop-opacity="0"/><stop offset=".14" stop-color="#d6d9e4" stop-opacity=".55"/><stop offset=".8" stop-color="#d6d9e4" stop-opacity=".55"/><stop offset="1" stop-color="#d6d9e4" stop-opacity="0"/></linearGradient></defs>';
+    var halos = '', cores = '', polys = [];
+    PTS.forEach(function (pts, gi) {
+      var P = pts.map(function (p) { return { x: p[0] * W, y: topPad + R * p[1] }; });
+      var poly = [];
+      for (var k = 0; k < P.length - 1; k++) {          // catmull-rom through the points so the string droops naturally
+        var p0 = P[Math.max(0, k - 1)], p1 = P[k], p2 = P[k + 1], p3 = P[Math.min(P.length - 1, k + 2)];
+        for (var q = 0; q < 24; q++) {
+          var t = q / 24, t2 = t * t, t3 = t2 * t;
+          poly.push({ x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+                      y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3) });
+        }
+      }
+      poly.push(P[P.length - 1]); polys[gi] = poly;
+      out += '<path d="M' + poly.map(function (p) { return p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join(' L') + '" fill="none" stroke="url(#gline)" stroke-width="0.7"/>';
+      // tiny lights along the string, pink and white with a soft glow
+      var seg = gi * 3, acc = 0, nxt = 16, cols = ['#ffb9d4', '#ffffff', '#ffd3e4', '#ffffff', '#ff9fc5'];
+      for (var z = 1; z < poly.length; z++) {
+        acc += Math.hypot(poly[z].x - poly[z - 1].x, poly[z].y - poly[z - 1].y);
+        if (acc >= nxt) {
+          acc = 0; nxt = (wide ? 34 : 26) + ((seg * 37) % 15); var cc = cols[seg % cols.length];
+          halos += '<circle class="halo" cx="' + poly[z].x.toFixed(1) + '" cy="' + (poly[z].y + 1.6).toFixed(1) + '" r="3.4" fill="' + cc + '" opacity=".5" style="animation-delay:-' + ((seg * 0.73) % 4).toFixed(2) + 's"/>';
+          cores += '<circle cx="' + poly[z].x.toFixed(1) + '" cy="' + (poly[z].y + 1.6).toFixed(1) + '" r="1.05" fill="#fff"/>';
+          seg++;
+        }
+      }
+    });
+    function yAt(poly, x) { for (var k = 1; k < poly.length; k++) { var a = poly[k - 1], b = poly[k]; if ((a.x - x) * (b.x - x) <= 0 && a.x !== b.x) return a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x); } return poly[poly.length - 1].y; }
+    var threads = '';
+    BAUBLES.forEach(function (m) {
+      var gx = XS[m.g][m.col] / 100 * W, gy = yAt(polys[m.g], gx), thread = bw * (0.1 + 0.26 * DROPV[m.day - 1]), hf = m.dir < 0 ? 1 - HANG_FX : HANG_FX;
+      var topY = gy + 2 + thread;
+      threads += '<line x1="' + gx.toFixed(1) + '" y1="' + (gy + 1).toFixed(1) + '" x2="' + gx.toFixed(1) + '" y2="' + (topY + 1).toFixed(1) + '" stroke="#d6d9e4" stroke-opacity=".5" stroke-width=".7"/>';
+      m.b.style.setProperty('--bw', bw.toFixed(1) + 'px');
+      m.b.style.width = bw.toFixed(1) + 'px'; m.b.style.height = bh.toFixed(1) + 'px';
+      m.b.style.transform = 'translate(' + (gx - hf * bw).toFixed(1) + 'px,' + (topY - 0.008 * bh).toFixed(1) + 'px)';
+    });
+    g.innerHTML = out + threads + '<g filter="url(#blur)">' + halos + '</g>' + cores;
+  }
+
+  // look of each state. locked = muted with a small padlock, open = soft pink glow, done = glow + tick
+  function applyStates() {
+    var done = 0;
+    var dl = document.getElementById('discord'); if (dl && DISCORD_URL) { dl.href = DISCORD_URL; dl.hidden = false; }
+    BAUBLES.forEach(function (m) {
+      var st = stateOf(m.day), dd = m.day < 10 ? '0' + m.day : '' + m.day;
+      m.state = st; if (st === 'done') done++;
+      var locked = st === 'locked';
+      m.b.classList.remove('locked', 'open', 'done'); m.b.classList.add(st);
+      m.b.setAttribute('aria-label', locked ? 'Day ' + m.day + ', locked. Opens on ' + m.day + ' December' : 'Day ' + m.day + (st === 'done' ? ', completed' : '') + ', opens the day ' + m.day + ' puzzle on Advent of Code');
+      m.b.querySelector('.tip').textContent = locked ? 'Day ' + dd + ' · opens ' + m.day + ' Dec' : 'Day ' + dd + (st === 'done' ? ' · done' : ' · open');
+    });
+    var el = document.getElementById('done'); if (el) el.textContent = done < 10 ? '0' + done : '' + done;
+  }
+  setInterval(function () { if (BAUBLES.length) applyStates(); }, 60000);
+
+  var toastTimer;
+  function clickBauble(m) {
+    var t = document.getElementById('toast'), dd = m.day < 10 ? '0' + m.day : '' + m.day;
+    if (m.state === 'locked') {
+      m.b.classList.remove('shake'); void m.b.offsetWidth; m.b.classList.add('shake');
+      t.innerHTML = '<b>Not unlocked yet!</b><br>Come back on ' + m.day + ' December to unwrap this challenge.';
+    } else {
+      t.innerHTML = '<b>Day ' + dd + '</b><br>Opening today\'s puzzle on Advent of Code...';
+      window.open(AOC + m.day, '_blank', 'noopener');
+    }
+    t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2800);
+  }
+
+  function charMaterial(refl) {
+    var m = mat ? mat.clone() : null;
+    return m;
+  }
+
+  function initTree() {
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 100);
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    pr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
+
+    var atlas = buildAtlas();
+    var blend = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+      blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor };
+    var bauPos = []; for (var bi = 0; bi < 12; bi++) bauPos.push(new THREE.Vector3(0, -50, 0));   // filled in once the baubles exist
+    function uni(refl) {
+      return { uTime: { value: 0 }, uScale: { value: 600 }, uCenter: { value: 30 }, uGlow: { value: 1 }, uRefl: { value: refl }, uFloor: { value: FLOOR }, uBau: { value: bauPos },
+        uAtlas: { value: atlas.tex }, uGrid: { value: new THREE.Vector2(atlas.cols, atlas.rows) } };
+    }
+    mat = new THREE.ShaderMaterial(Object.assign({ uniforms: uni(0), vertexShader: VERT, fragmentShader: FRAG }, blend));
+    matRefl = new THREE.ShaderMaterial(Object.assign({ uniforms: uni(1), vertexShader: VERT, fragmentShader: FRAG }, blend));
+    gmat = new THREE.ShaderMaterial(Object.assign({ uniforms: { uTime: { value: 0 }, uScale: { value: 600 }, uCenter: { value: 30 } }, vertexShader: GVERT, fragmentShader: GFRAG }, blend));
+
+    group = new THREE.Group();
+    var built = buildPoints();
+    var glowPts = new THREE.Points(built.ggeo, gmat); glowPts.frustumCulled = false; group.add(glowPts);
+    var pts = new THREE.Points(built.geo, mat); pts.frustumCulled = false; group.add(pts);
+    // reflection on the glossy floor: the same points flipped upside down
+    var refl = new THREE.Points(built.geo, matRefl); refl.frustumCulled = false;
+    refl.scale.y = -1; refl.position.y = 2 * FLOOR; group.add(refl);
+
+    // faceted chrome star on top, with a pink glow
+    var env = buildEnv();
+    scene.environment = env; envTex = env;
+    star = new THREE.Mesh(starGeometry(0.78, 0.34, 0.3), new THREE.MeshStandardMaterial({
+      color: 0xffe3ec, metalness: 1, roughness: 0.2, envMap: env, envMapIntensity: 1.35, flatShading: true, emissive: 0x33121c, side: THREE.DoubleSide }));
+    star.position.set(0, TREE_H + 0.4, 0);
+    group.add(star);
+    var sblend = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+      blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor };
+    halo = new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({ map: glowTexture(), opacity: 0.6 }, sblend)));
+    halo.scale.set(4.2, 4.2, 1); halo.position.copy(star.position); group.add(halo);
+    flare = new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({ map: flareTexture(), opacity: 0.75 }, sblend)));
+    flare.scale.set(3.4, 3.4, 1); flare.position.copy(star.position); group.add(flare);
+    var pl = new THREE.PointLight(0xffccdd, 1.4, 12); pl.position.set(0, TREE_H + 1.4, 2.2); group.add(pl);
+    var dl = new THREE.DirectionalLight(0xffffff, 0.8); dl.position.set(2, 6, 6); scene.add(dl);
+
+    group.position.y = -CENTER_Y;
+    scene.add(group);
+  }
+
+  var layout = { shift: 0 };
+  function sizeTree() {
+    renderer.setPixelRatio(pr);
+    renderer.setSize(W, H, false);
+    camera.aspect = W / H;
+    var wide = W >= 1000;
+    var head = document.querySelector('.head').getBoundingClientRect();
+    var hero = document.getElementById('hero').getBoundingClientRect();
+    var cnt = document.getElementById('count').getBoundingClientRect();
+    var topPad = wide ? Math.max(40, hero.bottom + 4) : head.bottom - 6;
+    var botPad = H - cnt.top + 4;
+    var worldH = wide ? 11.4 : 11.4;                                     // star at the top down to part of the reflection
+    var visH = worldH * H / Math.max(120, H - topPad - botPad);
+    var visW = TREE_R * 2.12 * W / Math.max(120, W - 16) * (wide ? 1.09 : 1.95);   // on phones the tree is narrower so the stockings fit in the gaps either side
+    var tan = Math.tan(fov * Math.PI / 360);
+    var dist = Math.max(visH / (2 * tan), visW / (2 * tan * camera.aspect));
+    var shift = (topPad - botPad) / 2 * (visH / H);
+    camera.position.set(0, shift + 1.5, dist);
+    camera.lookAt(0, shift - 0.1, 0);
+    camera.updateProjectionMatrix();
+    [mat, matRefl, gmat].forEach(function (m) {
+      m.uniforms.uScale.value = H * pr / (2 * tan);
+      m.uniforms.uCenter.value = dist;
+    });
+    layout.shift = shift;
+  }
+
+  // ============================================================
+  //  main loop
+  // ============================================================
+  var pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  addEventListener('pointermove', function (e) { pointer.tx = (e.clientX / W - 0.5) * 2; pointer.ty = (e.clientY / H - 0.5) * 2; });
+
+  function frame(t, dt) {
+    [mat, matRefl, gmat].forEach(function (m) { m.uniforms.uTime.value = t; });
+    var glw = 1.12 + 0.05 * Math.sin(t * 0.8);
+    mat.uniforms.uGlow.value = glw; matRefl.uniforms.uGlow.value = glw;
+    pointer.x += (pointer.tx - pointer.x) * 0.04; pointer.y += (pointer.ty - pointer.y) * 0.04;
+    group.rotation.y = Math.sin(t * 0.22) * 0.26 + pointer.x * 0.12;
+    group.rotation.x = Math.sin(t * 0.17) * 0.025 + pointer.y * 0.03;
+    star.rotation.y = Math.sin(t * 0.5) * 0.7;   // sways instead of spinning so it never goes edge on
+    halo.material.opacity = 0.3 + 0.08 * Math.sin(t * 1.3);
+    flare.material.opacity = 0.4 + 0.12 * Math.sin(t * 1.9 + 1);
+    group.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+    renderer.render(scene, camera);
+  }
+
+  var last = 0, slowFrames = 0, counted = 0, running = false;
+  function loop(now) {
+    var t = now / 1000, dt = Math.min(0.05, t - last); last = t;
+    drawSnow(t, dt);
+    frame(t, dt);
+    // if the first second is slow, drop the resolution once
+    if (counted < 70) {
+      counted++; if (dt > 0.034) slowFrames++;
+      if (counted === 70 && slowFrames > 35 && pr > 1) { pr = 1; sizeTree(); sdpr = 1; sizeSnow(); }
+    }
+    requestAnimationFrame(loop);
+  }
+  function staticFrame() {      // reduced motion: draw once, no animation
+    drawSnow(3, 0); frame(2.2, 0);
+  }
+  function staticRedraw() { if (reduce && renderer) staticFrame(); }
+
+  function resize() {
+    W = innerWidth; H = innerHeight;
+    sizeSnow();
+    if (renderer) sizeTree();
+    layoutStockings();
+    if (flakes.length) { flakes.forEach(function (f) { if (f.x > W * 1.1) f.x = pickX(); }); }
+    if (reduce) staticFrame();
+  }
+  addEventListener('resize', resize);
+
+  // start once fonts are ready (or after a short wait) so the character atlas uses the mono font
+  function start() {
+    buildSprites(); sizeSnow(); makeFlakes(); makeDust();
+    buildStockings(); layoutStockings();
+    if (renderer) { initTree(); sizeTree(); layoutStockings(); }
+    if (!renderer) { requestAnimationFrame(function snowOnly(now) { drawSnow(now / 1000, 0.016); requestAnimationFrame(snowOnly); }); return; }
+    if (reduce) { staticFrame(); return; }
+    requestAnimationFrame(function (now) { last = now / 1000; loop(now); });
+  }
+  var fontsReady = (document.fonts && document.fonts.load) ? Promise.race([
+    document.fonts.load('700 40px "JetBrains Mono"'),
+    new Promise(function (r) { setTimeout(r, 1500); })
+  ]) : Promise.resolve();
+  fontsReady.then(start, start);
+})();
+</script>
+</body>
+</html>
