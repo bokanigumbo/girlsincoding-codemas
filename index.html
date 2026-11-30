@@ -46,7 +46,6 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
   font-size:clamp(38px,min(12vw,7.6vh),88px);letter-spacing:.005em;color:#fff;
   text-shadow:0 0 2px #fff,0 0 18px rgba(255,204,221,.75),0 0 46px rgba(255,204,221,.35)}
 .sub{margin:-.1em 0 0;font-family:var(--script);font-size:clamp(22px,min(6vw,4.1vh),40px);color:var(--pink);line-height:1.1;text-shadow:0 0 16px rgba(255,204,221,.55)}
-.spark{position:absolute;right:-5%;top:-4%;width:clamp(22px,4vw,44px);height:clamp(22px,4vw,44px);pointer-events:none;color:#fff;filter:drop-shadow(0 0 8px #FFCCDD)}
 @media (min-width:1000px){
   .brand{position:absolute;top:0;left:clamp(26px,4vw,60px);align-items:flex-start}
   .uni i:first-child{display:none}
@@ -54,11 +53,6 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
   .hero{margin-top:clamp(4px,1vh,12px)}
 }
 
-/* poster style halftone corners */
-.half{position:fixed;width:min(38vmin,340px);height:min(38vmin,340px);z-index:0;pointer-events:none;
-  background:radial-gradient(circle,#FFCCDD 36%,transparent 41%) 0 0/9px 9px;opacity:.75}
-.half.tr{top:0;right:0;-webkit-mask-image:linear-gradient(225deg,#000 0%,transparent 68%);mask-image:linear-gradient(225deg,#000 0%,transparent 68%)}
-.half.bl{bottom:0;left:0;-webkit-mask-image:linear-gradient(45deg,#000 0%,transparent 68%);mask-image:linear-gradient(45deg,#000 0%,transparent 68%)}
 
 /* progress counter pill */
 .count{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(6px,1.2vh,10px);padding:0 12px}
@@ -129,7 +123,6 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
   font-size:clamp(38px,min(12vw,7.6vh),88px);letter-spacing:.005em;color:#fff;
   text-shadow:0 0 2px #fff,0 0 18px rgba(255,204,221,.75),0 0 46px rgba(255,204,221,.35)}
 .sub{margin:-.1em 0 0;font-family:var(--script);font-size:clamp(22px,min(6vw,4.1vh),40px);color:var(--pink);line-height:1.1;text-shadow:0 0 16px rgba(255,204,221,.55)}
-.spark{position:absolute;right:-5%;top:-4%;width:clamp(22px,4vw,44px);height:clamp(22px,4vw,44px);pointer-events:none;color:#fff;filter:drop-shadow(0 0 8px #FFCCDD)}
 @media (min-width:1000px){
   .brand{position:absolute;top:0;left:clamp(26px,4vw,60px);align-items:flex-start}
   .uni i:first-child{display:none}
@@ -137,11 +130,6 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
   .hero{margin-top:clamp(4px,1vh,12px)}
 }
 
-/* poster style halftone corners */
-.half{position:fixed;width:min(38vmin,340px);height:min(38vmin,340px);z-index:0;pointer-events:none;
-  background:radial-gradient(circle,#FFCCDD 36%,transparent 41%) 0 0/9px 9px;opacity:.75}
-.half.tr{top:0;right:0;-webkit-mask-image:linear-gradient(225deg,#000 0%,transparent 68%);mask-image:linear-gradient(225deg,#000 0%,transparent 68%)}
-.half.bl{bottom:0;left:0;-webkit-mask-image:linear-gradient(45deg,#000 0%,transparent 68%);mask-image:linear-gradient(45deg,#000 0%,transparent 68%)}
 
 /* progress counter pill */
 .count{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(6px,1.2vh,10px);padding:0 12px}
@@ -187,8 +175,6 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
 <canvas id="gl" aria-hidden="true"></canvas>
 <nav id="stockings" aria-label="The twelve days of CODEmas"></nav>
 
-<div class="half tr" aria-hidden="true"></div>
-<div class="half bl" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="sparkle" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0C12.9 7.6 16.4 11.1 24 12C16.4 12.9 12.9 16.4 12 24C11.1 16.4 7.6 12.9 0 12C7.6 11.1 11.1 7.6 12 0Z"/></symbol>
   <linearGradient id="swoosh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFCCDD" stop-opacity="0"/><stop offset=".25" stop-color="#FFCCDD" stop-opacity=".9"/><stop offset=".85" stop-color="#ffffff" stop-opacity="1"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
@@ -202,7 +188,6 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
     <div class="hero" id="hero">
       <div class="presents">Girls in Tech presents</div>
       <div class="titlewrap">
-        <svg class="spark" aria-hidden="true"><use href="#sparkle"/></svg>
         <h1>CODEmas.exe</h1>
         <p class="sub">12 Days of Christmas Coding</p>
       </div>
@@ -215,7 +200,7 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
       <div class="pill"><b id="done">00</b> / 12 Challenges completed</div>
       <svg class="sp" aria-hidden="true"><use href="#sparkle"/></svg>
     </div>
-    <p class="live"><b>Live daily &middot; 6pm UK</b> Prisha and Bokani, your tech event coordinators, go live on Discord to talk through the solutions. <a id="discord" href="#" target="_blank" rel="noopener" hidden>Join on Discord &rarr;</a></p>
+    <p class="live"><b>Live daily &middot; 8pm UK</b> Prisha and Bokani, your tech event coordinators, go live on Discord to talk through the solutions. <a id="discord" href="#" target="_blank" rel="noopener" hidden>Join on Discord &rarr;</a></p>
     <p class="credit">All 12 challenges are provided by <a href="https://adventofcode.com/2026" target="_blank" rel="noopener">Advent of Code</a>. Please <a href="https://adventofcode.com/2026/support" target="_blank" rel="noopener">support them</a>.</p>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -688,7 +673,7 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
     [[1.03, 0.1], [0.9, 0.17], [0.78, 0.235], [0.66, 0.215], [0.57, 0.17], [0.48, 0.14]]
   ];
   var XS_WIDE = [ [6, 16, 28], [71, 83, 91.5], [13, 23, 36], [62, 74.5, 85] ];
-  var DIRS = [ [-1, 1, -1], [1, -1, 1], [-1, 1, -1], [1, -1, 1] ];            // which way each toe points, chosen so neighbouring toes never run into each other
+  var DIRS = [ [1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1] ];                // which way each toe points (1 = toe to the right, -1 = mirrored). all the same way
   var PTS_NARROW = [
     [[-0.03, 0.52], [0.1, 0.6], [0.22, 0.66], [0.34, 0.63], [0.44, 0.58], [0.52, 0.56]],
     [[1.03, 0.56], [0.9, 0.63], [0.78, 0.68], [0.66, 0.63], [0.56, 0.58], [0.48, 0.57]],
