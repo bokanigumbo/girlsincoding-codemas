@@ -1,49 +1,86 @@
-# CODEmas.exe
+# 🎄 CODEmas.exe
 
-A Christmas coding advent calendar for the University of Liverpool Girls in Tech society. Twelve stockings hang around an animated tree made of code characters. Each stocking unlocks one daily challenge from Advent of Code.
+**12 Days of Christmas Coding | Girls in Tech Liverpool**
 
-## Run it locally
+Welcome to CODEmas! Our little festive coding advent calendar, created for Girls in Tech Liverpool.
 
-The site is plain HTML, CSS and JavaScript, so there is nothing to install or build.
+We've put together 12 days of coding challenges to help you practise your programming skills, learn something new and have a bit of festive fun along the way.
 
-Open `index.html` in a browser to try it. A local server is a little more reliable, so from this folder run:
+## How does it work?
 
-```
-python3 -m http.server 8000
-```
+- A new Christmas stocking unlocks each day.
+- Click on an unlocked stocking to reveal your coding challenge.
+- The challenges gradually increase in difficulty.
+- Work through them at your own pace and keep track of your progress.
 
-Then go to http://localhost:8000.
+Don't worry if you're new to coding! The idea is to challenge yourself, not to get everything right on your first attempt.
 
-You need an internet connection for the Google Fonts. Three.js is included in `vendor/`, so the 3D tree works without any CDN.
+## Play CODEmas
 
-## How it works
+👉 [Open the CODEmas advent calendar](https://bokanigumbo.github.io/girlsincoding-codemas/)
 
-- Day N unlocks on N December 2026 at 05:00 UTC, the same time Advent of Code releases puzzles.
-- A locked stocking shows a "not unlocked yet" message. An unlocked one opens that day's puzzle at adventofcode.com in a new tab.
-- Completed days are saved in the browser's localStorage under `codemas.done`, and the counter at the bottom updates.
+## About the project
 
-## Testing without waiting for December
+CODEmas combines Christmas, coding and a little bit of Girls in Tech sparkle.
 
-Add these to the address:
+The website features an interactive advent calendar, an animated Christmas tree made entirely from coding characters, festive animations and challenge progress tracking.
 
-- `?preview=5` pretends it is 5 December, so days 1 to 5 are unlocked.
-- `?done=1,2` marks days 1 and 2 as completed.
-- They combine, for example `index.html?preview=5&done=1,2`.
+## Running the project locally
 
-## Adding the Discord link
+If you'd like to explore the code or contribute to the project:
 
-Open `index.html` and find `DISCORD_URL`. Paste the invite link between the quotes. The "Join on Discord" button stays hidden until it is set.
+1. Clone or download this repository.
 
-## Files
+   ```bash
+   git clone https://github.com/bokanigumbo/girlsincoding-codemas.git
+   ```
 
-- `index.html` holds the page, styles and all of the scripts.
-- `assets/` holds the pink and white stocking images, which are transparent WebP files.
-- `vendor/three.min.js` is Three.js r128, used for the animated tree.
+2. Open the project folder.
 
-## Deploying on GitHub Pages
+   ```bash
+   cd girlsincoding-codemas
+   ```
 
-Push the folder to a repository, then turn on Pages in the repository settings and choose the main branch. All paths are relative, so it works from a project subpath.
+3. Start a simple local web server. CODEmas is plain HTML, CSS and JavaScript, so there's nothing to install and no build step. If you have Python installed:
+
+   ```bash
+   python3 -m http.server 8000
+   ```
+
+4. Open <http://localhost:8000> in your browser.
+
+You can also just double-click `index.html`, but a local server is more reliable. You'll need an internet connection for the fonts.
+
+### Handy testing tricks
+
+The stockings unlock for real in December, but you can try things out early by adding these to the end of the address:
+
+- `?preview=5` pretends it's 5 December, so days 1 to 5 are unlocked.
+- `?done=1,2` shows days 1 and 2 as completed.
+- You can combine them: `?preview=5&done=1,2`
+
+### Where things live
+
+- `index.html` holds the page, the styles and all of the scripts.
+- `assets/` holds the pink and white stocking images.
+- `vendor/three.min.js` is Three.js, which draws the animated code tree.
+
+Each day unlocks at 05:00 UTC on its date in December, the same time Advent of Code releases its puzzle. Completed days are saved in your own browser, so no account is needed.
+
+## Hosting
+
+This project is designed to be hosted using GitHub Pages, so everyone can access it directly through their browser.
+
+To publish it: in the repository go to **Settings → Pages**, set **Source** to **Deploy from a branch**, pick the `main` branch and the `/ (root)` folder, then save. After a minute or two the site appears at the link above. There's no build step, so no GitHub Actions workflow is needed.
+
+## Contributing
+
+Have an idea for a coding challenge, spotted a bug or want to improve something? Feel free to open an issue or get in touch with the Girls in Tech committee.
 
 ## Credits
 
 All 12 challenges are provided by [Advent of Code](https://adventofcode.com/2026). Please [support them](https://adventofcode.com/2026/support).
+
+Happy coding and Merry Christmas! ♡
+
+Made with love by Girls in Tech Liverpool.
