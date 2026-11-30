@@ -344,14 +344,15 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
   }
   function makeFlakes() {
     flakes = [];
-    var scale = mobile ? 0.5 : 1;
+    var FLAKE_AMOUNT = 0.45;   // how much snow falls (1 = the original amount). 0.45 removes about 55% of the flakes
+    var scale = (mobile ? 0.5 : 1) * FLAKE_AMOUNT;
     var layers = [
       { n: 34, size: [12, 24], vy: [16, 30], alpha: 0.34, rot: 0.25 },     // far, small
       { n: 13, size: [26, 46], vy: [32, 54], alpha: 0.5, rot: 0.4 },     // middle
       { n: 3, size: [70, 105], vy: [48, 74], alpha: 0.26, rot: 0.18, edge: true } // big ones near the edges
     ];
     layers.forEach(function (L, li) {
-      var n = Math.round(L.n * scale);
+      var n = Math.max(1, Math.round(L.n * scale));
       for (var i = 0; i < n; i++) {
         var size = rnd(L.size[0], L.size[1]) * (mobile ? 0.8 : 1);
         var x = L.edge ? (Math.random() < 0.5 ? rnd(-0.03, 0.12) : rnd(0.88, 1.03)) * W : pickX();
