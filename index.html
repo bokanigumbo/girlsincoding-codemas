@@ -96,7 +96,7 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
 @keyframes sheen{0%{opacity:0;background-position:-120% 0}15%{opacity:1}100%{opacity:0;background-position:120% 0}}
 /* embroidered / silver metallic number and a tiny silver padlock, on the leg just under the fur */
 .stk .num,.stk .mk{position:absolute;pointer-events:none}
-.stk .num{transform:translate(-50%,-50%);font-family:"Cormorant Garamond","Playfair Display",Georgia,serif;font-weight:700;line-height:1;white-space:nowrap;font-size:calc(var(--bw) * .29);color:#0d0a0f;text-shadow:0 1px 0 rgba(255,255,255,.55),0 0 1px rgba(255,255,255,.4)}
+.stk .num{transform:translate(-50%,-50%);font-family:"Cormorant Garamond","Playfair Display",Georgia,serif;font-weight:700;line-height:1;white-space:nowrap;font-size:calc(var(--bw) * .34);color:#0d0a0f;text-shadow:0 1px 0 rgba(255,255,255,.55),0 0 1px rgba(255,255,255,.4)}
 .stk.wh .num{text-shadow:0 1px 0 rgba(255,255,255,.8)}
 .stk .mk{transform:translate(-50%,-50%);width:calc(var(--bw) * .085);display:none;filter:drop-shadow(0 1px 1px rgba(90,30,60,.55))}
 .stk .mk svg{display:block;width:100%;height:auto}
@@ -681,6 +681,7 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
     [[1.03, 0.13], [0.9, 0.2], [0.78, 0.24], [0.66, 0.21], [0.56, 0.17], [0.48, 0.15]]
   ];
   var XS_NARROW = [ [9, 17, 31], [67, 82, 90], [9, 17, 32], [66, 81, 89] ];
+  var STRING_DROP = [ 0.025, 0.025, 0.06, 0.06 ];   // moves each string (and its stockings) a little further down, as a fraction of the space under the title
   var DROPV = [ 0.2, 0.9, 0.45, 0.8, 0.1, 0.6, 0.95, 0.3, 0.7, 0.15, 0.55, 0.85 ];        // how far each one hangs below its string, so the heights are never even
   var TILT = [ -5, 4, -3, 6, 2, -6, 5, -4, -3, 5, -6, 3 ];                                 // slight rotation in degrees, by day
   var IMG_RATIO = 836 / 560, HANG_FX = 0.19;                                              // shape of the stocking images and where their hanging loop sits
@@ -726,10 +727,10 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
     var bw = wide ? Math.max(76, Math.min(108, W * 0.076, R * 0.19)) : Math.max(36, Math.min(W * 0.1, 46)), bh = bw * IMG_RATIO;
     var PTS = wide ? PTS_WIDE : PTS_NARROW, XS = wide ? XS_WIDE : XS_NARROW;
     var g = document.getElementById('garland'); g.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-    var out = '<defs><filter id="blur" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="2.6"/></filter><linearGradient id="gline" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d6d9e4" stop-opacity="0"/><stop offset=".14" stop-color="#d6d9e4" stop-opacity=".55"/><stop offset=".8" stop-color="#d6d9e4" stop-opacity=".55"/><stop offset="1" stop-color="#d6d9e4" stop-opacity="0"/></linearGradient></defs>';
+    var out = '<defs><filter id="blur" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="2.6"/></filter><linearGradient id="gline" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset=".14" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".8" stop-color="#ffffff" stop-opacity=".55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>';
     var halos = '', cores = '', polys = [];
     PTS.forEach(function (pts, gi) {
-      var P = pts.map(function (p) { return { x: p[0] * W, y: topPad + R * p[1] }; });
+      var P = pts.map(function (p) { return { x: p[0] * W, y: topPad + R * (p[1] + STRING_DROP[gi]) }; });
       var poly = [];
       for (var k = 0; k < P.length - 1; k++) {          // catmull-rom through the points so the string droops naturally
         var p0 = P[Math.max(0, k - 1)], p1 = P[k], p2 = P[k + 1], p3 = P[Math.min(P.length - 1, k + 2)];
@@ -742,7 +743,7 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
       poly.push(P[P.length - 1]); polys[gi] = poly;
       out += '<path d="M' + poly.map(function (p) { return p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join(' L') + '" fill="none" stroke="url(#gline)" stroke-width="0.7"/>';
       // tiny lights along the string, pink and white with a soft glow
-      var seg = gi * 3, acc = 0, nxt = 16, cols = ['#ffb9d4', '#ffffff', '#ffd3e4', '#ffffff', '#ff9fc5'];
+      var seg = gi * 3, acc = 0, nxt = 16, cols = ['#ffffff'];
       for (var z = 1; z < poly.length; z++) {
         acc += Math.hypot(poly[z].x - poly[z - 1].x, poly[z].y - poly[z - 1].y);
         if (acc >= nxt) {
@@ -758,7 +759,7 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
     BAUBLES.forEach(function (m) {
       var gx = XS[m.g][m.col] / 100 * W, gy = yAt(polys[m.g], gx), thread = bw * (0.1 + 0.26 * DROPV[m.day - 1]), hf = m.dir < 0 ? 1 - HANG_FX : HANG_FX;
       var topY = gy + 2 + thread;
-      threads += '<line x1="' + gx.toFixed(1) + '" y1="' + (gy + 1).toFixed(1) + '" x2="' + gx.toFixed(1) + '" y2="' + (topY + 1).toFixed(1) + '" stroke="#d6d9e4" stroke-opacity=".5" stroke-width=".7"/>';
+      threads += '<line x1="' + gx.toFixed(1) + '" y1="' + (gy + 1).toFixed(1) + '" x2="' + gx.toFixed(1) + '" y2="' + (topY + 1).toFixed(1) + '" stroke="#ffffff" stroke-opacity=".5" stroke-width=".7"/>';
       m.b.style.setProperty('--bw', bw.toFixed(1) + 'px');
       m.b.style.width = bw.toFixed(1) + 'px'; m.b.style.height = bh.toFixed(1) + 'px';
       m.b.style.transform = 'translate(' + (gx - hf * bw).toFixed(1) + 'px,' + (topY - 0.008 * bh).toFixed(1) + 'px)';
