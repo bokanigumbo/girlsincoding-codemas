@@ -71,7 +71,6 @@ Each day unlocks at 05:00 UTC on its date in December, the same time Advent of C
 
 This project is designed to be hosted using GitHub Pages, so everyone can access it directly through their browser.
 
-To publish it: in the repository go to **Settings → Pages**, set **Source** to **Deploy from a branch**, pick the `main` branch and the `/ (root)` folder, then save. After a minute or two the site appears at the link above. There's no build step, so no GitHub Actions workflow is needed.
 
 ## Contributing
 
