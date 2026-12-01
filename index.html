@@ -139,13 +139,6 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
 .count .live a{display:inline-block;margin-left:6px;pointer-events:auto;color:var(--pink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .count .live a:hover{color:#fff}
 .count .live a[hidden]{display:none}
-/* private leaderboard join code */
-.count .lb{margin:0;max-width:min(92vw,620px);text-align:center;font-size:clamp(10px,2.4vw,12px);letter-spacing:.04em;line-height:1.9;color:var(--blush);text-shadow:0 0 8px #000}
-.count .lb b{color:var(--pink);letter-spacing:.2em;text-transform:uppercase;font-size:11px;margin-right:6px}
-.count .lb .code{pointer-events:auto;cursor:pointer;margin:0 4px;padding:2px 10px;border:1.5px solid var(--pink);border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font:600 clamp(10px,2.4vw,12px) var(--mono);letter-spacing:.06em}
-.count .lb .code:hover,.count .lb .code:focus-visible{background:var(--pink);color:#000;outline:none}
-.count .lb a{pointer-events:auto;color:var(--pink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.count .lb a:hover{color:#fff}
 .count .credit{margin:0;max-width:92vw;text-align:center;font-size:clamp(10px,2.4vw,12px);letter-spacing:.06em;color:var(--blush);opacity:.85;text-shadow:0 0 8px #000}
 .count .credit a{color:var(--pink);pointer-events:auto;text-decoration:underline;text-underline-offset:3px}
 .count .credit a:hover{color:#fff}
@@ -158,6 +151,14 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
 .disc{margin-top:18px;pointer-events:auto;font-weight:700;font-size:clamp(9px,1.6vh,12px);letter-spacing:.18em;text-transform:uppercase;color:var(--pink);text-decoration:underline;text-underline-offset:3px;text-shadow:0 0 8px #000}
 .disc:hover{color:#fff}
 .disc[hidden]{display:none}
+/* private leaderboard code, under the discord link */
+.lb{display:flex;text-align:left;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;pointer-events:auto;font-size:clamp(9px,1.6vh,12px);text-shadow:0 0 8px #000}
+.lb .lbl{font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--blush)}
+.lb .code{cursor:pointer;padding:3px 10px;border:1.5px solid var(--pink);border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font:600 clamp(9px,1.6vh,12px) var(--mono);letter-spacing:.06em}
+.lb .code:hover,.lb .code:focus-visible{background:var(--pink);color:#000;outline:none}
+.lb a{flex-basis:100%;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--pink);text-decoration:underline;text-underline-offset:3px}
+.lb a:hover{color:#fff}
+@media (max-width:999px){.lb{justify-content:center;text-align:center}}
 /* advent of code credit, top right */
 .credit-top{position:absolute;top:clamp(14px,2.6vh,28px);right:clamp(14px,3vw,44px);margin:0;max-width:min(260px,30vw);text-align:right;font-size:clamp(9px,1.1vw,12px);letter-spacing:.06em;line-height:1.5;color:var(--blush);opacity:.9;text-shadow:0 0 8px #000,0 0 14px #000}
 .credit-top a{color:var(--pink);pointer-events:auto;text-decoration:underline;text-underline-offset:3px}
@@ -205,6 +206,7 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
       <div class="logo" aria-label="Girls in Tech"><span class="g">Girls in</span><span class="t">Tech</span></div>
       <div class="uni"><i></i>University of Liverpool<i></i></div>
       <a class="disc" id="discord-top" href="#" target="_blank" rel="noopener" hidden>Join our Discord &rarr;</a>
+      <div class="lb"><span class="lbl">Leaderboard</span><button type="button" class="code" id="lbcode" title="Click to copy" aria-label="Leaderboard code 5832728-20db1f31, click to copy">5832728-20db1f31</button><a href="https://adventofcode.com/2026/leaderboard/private" target="_blank" rel="noopener">Join on Advent of Code &rarr;</a></div>
     </div>
     <div class="hero" id="hero">
       <div class="presents">Girls in Tech presents</div>
@@ -217,7 +219,6 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:400;line-he
   <div class="count" id="count">
     <p class="hint">Select a stocking to begin</p>
     <p class="live"><b>Live daily &middot; 8pm UK</b> Prisha and Bokani, your tech event coordinators, go live on Discord to talk through the solutions. <a id="discord" href="#" target="_blank" rel="noopener" hidden>Join on Discord &rarr;</a></p>
-    <p class="lb"><b>Private leaderboard</b> Join with code <button type="button" class="code" id="lbcode" title="Click to copy" aria-label="Leaderboard code 5832728-20db1f31, click to copy">5832728-20db1f31</button> on <a href="https://adventofcode.com/2026/leaderboard/private" target="_blank" rel="noopener">Advent of Code &rarr;</a></p>
   </div>
   <p class="credit-top">All 12 challenges are provided by <a href="https://adventofcode.com/2026" target="_blank" rel="noopener">Advent of Code</a>. Please <a href="https://adventofcode.com/2026/support" target="_blank" rel="noopener">support them</a>.</p>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
